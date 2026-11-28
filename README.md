@@ -38,10 +38,19 @@ point at sibling skills that live outside this repo.
 - [Domain corpus finetuning](recipes/domain-corpus-finetuning.md) — LoRA/QLoRA
   planning and compute estimates, incl. Volta sm70 caveats.
 
-## Planned: volta-forever
+## volta-forever — CUDA-13 compat layer (spiked on vulcan, 2026-11-28)
 
-Planned: **volta-forever** (nbald/volta-forever) — a CUDA-13 compat layer to get
-Volta onto modern CUDA. Spiking the build now; results will land here.
+**[nbald/volta-forever](https://github.com/nbald/volta-forever)** puts a Rust
+compat layer in front of NVIDIA's driver library so *unmodified* CUDA-13
+programs (PyTorch, vLLM, SGLang, llama.cpp) run on Volta (sm_70) — no fork, no
+CUDA-12 pinning. Built on vulcan at commit `e9cb537` (main, 2026-11-27) and
+validated per its own procedure; full recipe:
+[volta-forever spike](recipes/volta-forever-spike.md).
+
+Headline: unmodified CUDA-13 torch (cu130 wheel) through the layer runs on the
+V100s at **native cu126 parity** (1024×1024 fp16 matmul ×500: 0.044 ms/iter vs
+0.045 ms native, same accuracy), full CPU CI green, physical GPU suite
+233/233, `vf doctor` all ok — driver untouched, live lanes unaffected.
 
 ## License
 
