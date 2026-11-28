@@ -59,6 +59,38 @@ logged, expected). **Verdict: native parity.**
 - The README-headline 35B-A3B pair (incl. 1Cat-vLLM comparison) needs ~20 GB+
   → only on a fully idle lane.
 
+## Head-to-head benchmark (2026-11-28, same GPU, same checkpoint, same protocol)
+
+Arm A = mainline vLLM 0.34.0 through the layer (vf venv, cu130-era stack) ·
+Arm B = 1Cat-vLLM 1.5.4+cu128 fork native (published SM70 wheel, fresh install).
+Both sequential on GPU1 alongside the live ComfyUI lane, same
+Qwen2.5-0.5B-Instruct checkpoint (sha256 `fdf756fa…`, staged on moneta first),
+identical flags, `vllm bench serve --dataset-name random` 512-in/128-out,
+seed 42, temp 0, fresh server + cold prefix cache per arm, both warmed
+identically before measuring.
+
+| Metric | Arm A (mainline via layer) | Arm B (1Cat fork native) |
+|---|---:|---:|
+| c=8 agg output tok/s | **1866.0** | 1600.5 |
+| c=8 per-req tok/s median | **235.0** | 201.0 |
+| c=8 TTFT mean/median ms | **108.8 / 116.4** | 118.4 / 119.1 |
+| c=8 TPOT mean/median ms | **3.45 / 3.39** | 4.09 / 4.15 |
+| c=1 agg output tok/s | **348.5** | 263.6 |
+| c=1 per-req tok/s median | **351.5** | 264.5 |
+| c=1 TTFT mean/median ms | 31.5 / 30.5 | **28.8 / 27.6** |
+| c=1 TPOT mean/median ms | **2.64 / 2.63** | 3.59 / 3.56 |
+
+Layer arm won throughput ~17% at c=8 and ~32% at c=1 (decode-limited: TPOT
+3.4 vs 4.1 ms); the fork's only edge is a ~3 ms TTFT edge at c=1. Gap held on
+every repeat pass (Arm A c8: 1865/1870/1870; Arm B c8: 1579/1609/1601 —
+repeats on a fixed seed inflate via prefix-cache hits). Cold start through the
+layer: 1m56s to health on first-ever start, 43–49 s after translation caches
+warm; first request 764 ms then ~200 ms. 1Cat's only SM70 profile
+(`qwen38_27b_nvfp4_dflash2`) is 4×V100-SXM2 TP4 + drafter — doesn't apply to
+single-GPU 0.5B, both arms ran stock. **Caveat:** this compares shipping
+stacks — engine bases differ (vLLM 0.34.x vs fork's 0.21.1), so it is not a
+shim-vs-native isolation at equal engine version.
+
 ## Checkable logs
 
 All under `vulcan:/data/volta-forever-spike/`: `steps.status` (per-step rc),

@@ -52,6 +52,11 @@ V100s at **native cu126 parity** (1024×1024 fp16 matmul ×500: 0.044 ms/iter vs
 0.045 ms native, same accuracy), full CPU CI green, physical GPU suite
 233/233, `vf doctor` all ok — driver untouched, live lanes unaffected.
 
+Head-to-head served benchmark (vLLM through the layer vs the 1Cat-vLLM fork,
+identical protocol on the same GPU): **the layer won** — ~17% more throughput at
+concurrency 8 (1866 vs 1601 tok/s), ~32% at concurrency 1 (349 vs 264 tok/s);
+the fork kept a ~3 ms TTFT edge at c=1. Details in the spike recipe.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
